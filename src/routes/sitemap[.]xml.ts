@@ -24,11 +24,11 @@ export const Route = createFileRoute("/sitemap.xml")({
             priority: "0.7",
             lastmod: p.updated,
           })),
+          { path: "/products", changefreq: "weekly", priority: "0.6" },
           { path: "/about", changefreq: "monthly", priority: "0.6" },
           { path: "/contact", changefreq: "monthly", priority: "0.5" },
           { path: "/privacy", changefreq: "yearly", priority: "0.3" },
           { path: "/terms", changefreq: "yearly", priority: "0.3" },
-          { path: "/auth", changefreq: "monthly", priority: "0.4" },
         ];
 
         const urls = entries.map((e) =>

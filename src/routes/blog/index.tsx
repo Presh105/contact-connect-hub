@@ -3,6 +3,7 @@ import { BLOG_POSTS, CATEGORIES } from "@/lib/blog-posts";
 import { SITE, abs } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/site-header";
+import { ProductsPromo } from "@/components/products-promo";
 import { SiteFooter } from "@/components/site-footer";
 
 const TITLE = "WhatsApp Marketing & Business Guides for Nigeria | Status Connect Blog";
@@ -111,6 +112,7 @@ function BlogIndex() {
             </article>
           ))}
         </div>
+        <ProductsPromo />
       </main>
       <SiteFooter />
     </div>

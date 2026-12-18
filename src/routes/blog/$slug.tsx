@@ -4,6 +4,7 @@ import { SITE, abs } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import { BlogBody } from "@/components/blog-body";
 import { SiteHeader } from "@/components/site-header";
+import { ProductsPromo } from "@/components/products-promo";
 import { SiteFooter } from "@/components/site-footer";
 
 export const Route = createFileRoute("/blog/$slug")({
@@ -176,6 +177,8 @@ function BlogPostPage() {
             </figure>
           )}
         </article>
+
+        <ProductsPromo />
 
         <section className="mt-12 flex gap-4 rounded-xl border border-border bg-card p-5">
           <img src="/favicon.png" alt="" width={56} height={56} className="h-14 w-14 rounded-full" />

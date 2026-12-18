@@ -7,6 +7,7 @@ import{Input}from"@/components/ui/input";
 import{toast}from"sonner";
 import{logAudit}from"@/lib/audit";
 import{AdminShareSettings}from"@/components/admin-share-settings";
+import{AdminProducts}from"@/components/admin-products";
 
 export const Route=createFileRoute("/_authenticated/admin")({component:AdminPage});
 
@@ -151,6 +152,8 @@ function AdminPage(){
   </div>
 
   <AdminShareSettings/>
+
+  <AdminProducts/>
 
   {/* PREMIUM PAYMENT NOTIFICATIONS */}
   <div className={`rounded-lg border p-4 ${pendingPayments.length?"border-yellow-500 bg-yellow-500/5":"bg-card"}`}>

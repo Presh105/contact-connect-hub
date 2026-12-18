@@ -5,6 +5,7 @@ import { SITE } from "@/lib/site";
 const LINKS = [
   { to: "/", label: "Home" },
   { to: "/blog", label: "Blog" },
+  { to: "/products", label: "Products" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },
 ] as const;

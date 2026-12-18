@@ -3,7 +3,7 @@ import{useCallback,useEffect,useState}from"react";
 import{supabase}from"@/integrations/supabase/client";
 import{useAuth}from"@/lib/auth-context";
 import{Button}from"@/components/ui/button";
-import{RefreshCcw,History,Bell,Crown,ShieldCheck,Copy,CheckCircle,ChevronDown,Clock}from"lucide-react";
+import{ShoppingBag,RefreshCcw,History,Bell,Crown,ShieldCheck,Copy,CheckCircle,ChevronDown,Clock}from"lucide-react";
 import{toast}from"sonner";
 import{generateVcf,generateNamedVcf}from"@/lib/vcf";
 import{DownloadHelp,downloadVcfAndHelp}from"@/components/download-help";
@@ -478,6 +478,13 @@ function Dashboard(){
        :`Download Community Contacts (${s.newAvailable})`
      }
     </Button>
+
+    <Link to="/products">
+     <Button size="lg" className="w-full bg-orange-500 text-black hover:bg-orange-400">
+      <ShoppingBag className="mr-2 h-4 w-4"/>
+      Digital Products
+     </Button>
+    </Link>
 
     <Link to="/download-history">
      <Button size="lg" variant="ghost" className="w-full">

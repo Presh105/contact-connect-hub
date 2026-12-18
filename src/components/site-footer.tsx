@@ -14,6 +14,7 @@ export function SiteFooter() {
           <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-4 gap-y-2">
             <Link to="/" className="hover:text-foreground">Home</Link>
             <Link to="/blog" className="hover:text-foreground">Blog</Link>
+            <Link to="/products" className="hover:text-foreground">Products</Link>
             <Link to="/about" className="hover:text-foreground">About</Link>
             <Link to="/contact" className="hover:text-foreground">Contact</Link>
             <Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link>
