@@ -1,3 +1,4 @@
+import { AutoVideo, isVideoUrl } from "@/components/rich-text";
 import type { ReactNode } from "react";
 import { slugify } from "@/lib/blog-posts";
 
@@ -50,7 +51,11 @@ export function BlogBody({ body }: { body: string }) {
         if (img)
           return (
             <figure key={i} className="my-2">
-              <img src={img[2]} alt={img[1]} loading="lazy" decoding="async" width={1200} height={630} className="w-full h-auto rounded-xl border border-border" />
+              {isVideoUrl(img[2]) ? (
+                <AutoVideo src={img[2]} className="w-full rounded-xl border border-border bg-black" />
+              ) : (
+                <img src={img[2]} alt={img[1]} loading="lazy" decoding="async" width={1200} height={630} className="w-full h-auto rounded-xl border border-border" />
+              )}
               <figcaption className="mt-2 text-center text-xs text-muted-foreground">{img[1]}</figcaption>
             </figure>
           );

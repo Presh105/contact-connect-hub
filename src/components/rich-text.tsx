@@ -1,11 +1,47 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+
+export const isVideoUrl = (u: string) => /\.(mp4|webm|mov|m4v|ogv)(\?.*)?$/i.test(u || "");
+
+/**
+ * Video that starts muted when it scrolls into view and pauses when it leaves.
+ * The viewer can turn the sound on with the player controls.
+ */
+export function AutoVideo({ src, className = "", controls = true }: { src: string; className?: string; controls?: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    v.muted = true;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) v.play().catch(() => {});
+        else v.pause();
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, [src]);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      muted
+      loop
+      playsInline
+      controls={controls}
+      preload="metadata"
+      className={className}
+    />
+  );
+}
 
 /**
  * Tiny markup so the admin can style text without HTML.
  *
  * Line starts:  # big title   ## sub title   ! red alert box   + green box
  *               ? gold box   ~ blue box   - tick list   > quote   --- divider
- *               ![alt](image-url)
+ *               ![alt](photo-or-video-link)   (.mp4 / .webm plays on scroll, muted)
  * Inline:       **bold**   {orange:coloured text}   {glow:glowing}   {blink:blinking}
  *               [link text](https://...)
  * Colours:      red orange yellow green blue pink purple white
@@ -87,7 +123,11 @@ export function RichText({ text, className = "" }: { text: string; className?: s
     const img = line.match(/^!\[([^\]]*)\]\((\S+?)\)$/);
     if (img)
       return void nodes.push(
-        <img key={key} src={img[2]} alt={img[1]} loading="lazy" className="my-4 w-full rounded-xl border border-white/10" />,
+        isVideoUrl(img[2]) ? (
+          <AutoVideo key={key} src={img[2]} className="my-4 w-full rounded-xl border border-white/10 bg-black" />
+        ) : (
+          <img key={key} src={img[2]} alt={img[1]} loading="lazy" className="my-4 w-full rounded-xl border border-white/10" />
+        ),
       );
     if (line === "---") return void nodes.push(<hr key={key} className="my-6 border-white/15" />);
     if (line.startsWith("## "))

@@ -29,6 +29,20 @@ export interface PayAccount {
   name: string;
 }
 
+export interface OrderCheck {
+  status: "pending" | "paid" | "rejected";
+  product_title: string;
+  delivery_url: string;
+  delivery_note: string;
+}
+
+/** Looks up an order by PIN + WhatsApp number. The delivery link only comes back once it is paid. */
+export async function checkOrder(pin: string, whatsapp: string): Promise<OrderCheck | null> {
+  const { data, error } = await db.rpc("check_order", { p_pin: pin, p_whatsapp: whatsapp });
+  if (error || !data || !data.length) return null;
+  return data[0] as OrderCheck;
+}
+
 export const naira = (n: number) => "₦" + Math.round(n || 0).toLocaleString("en-NG");
 
 export const hasDiscount = (p: Pick<Product, "original_price" | "discount_price">) =>

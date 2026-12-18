@@ -4,7 +4,8 @@ import { Flame, ShoppingBag } from "lucide-react";
 import { SITE, abs } from "@/lib/site";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { SalesStyles } from "@/components/rich-text";
+import { GetMyProduct } from "@/components/get-my-product";
+import { AutoVideo, SalesStyles, isVideoUrl } from "@/components/rich-text";
 import { fetchProducts, hasDiscount, naira, percentOff, type Product } from "@/lib/products";
 
 const TITLE = "Digital Products for WhatsApp Sellers | Status Connect";
@@ -67,7 +68,11 @@ function ProductsPage() {
                 className="sc-rise group overflow-hidden rounded-2xl border border-white/10 bg-[#111b3c] transition hover:-translate-y-1 hover:border-orange-300/60 hover:shadow-[0_0_30px_rgba(255,167,38,.25)]"
               >
                 <div className="relative aspect-[4/3] bg-black/30">
-                  {p.images[0] && <img src={p.images[0]} alt={p.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
+                  {p.images[0] && (isVideoUrl(p.images[0]) ? (
+                    <AutoVideo src={p.images[0]} controls={false} className="h-full w-full object-cover" />
+                  ) : (
+                    <img src={p.images[0]} alt={p.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                  ))}
                   {p.badge && <span className="sc-blink absolute left-3 top-3 rounded-full bg-red-500 px-3 py-1 text-xs font-bold">{p.badge}</span>}
                   {hasDiscount(p) && <span className="absolute right-3 top-3 rounded-full bg-emerald-400 px-3 py-1 text-xs font-black text-black">{percentOff(p)}% OFF</span>}
                 </div>
@@ -83,6 +88,7 @@ function ProductsPage() {
               </Link>
             ))}
           </div>
+          <GetMyProduct />
         </section>
       </main>
       <SiteFooter />

@@ -4,7 +4,7 @@ import { ArrowLeft, BadgeCheck, Clock, ShieldCheck } from "lucide-react";
 import { SITE, abs } from "@/lib/site";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { RichText, SalesStyles } from "@/components/rich-text";
+import { AutoVideo, RichText, SalesStyles, isVideoUrl } from "@/components/rich-text";
 import { PaymentOverlay } from "@/components/payment-overlay";
 import { clock, fetchProduct, hasDiscount, naira, percentOff, useOfferTimer, type Product } from "@/lib/products";
 
@@ -104,12 +104,20 @@ function ProductPage() {
 
           {p.images.length > 0 && (
             <div className="sc-rise mt-6">
-              <img src={p.images[img] || p.images[0]} alt={`${p.title} preview ${img + 1}`} className="w-full rounded-2xl border border-white/10 shadow-[0_0_40px_rgba(79,195,247,.15)]" />
+              {isVideoUrl(p.images[img] || p.images[0]) ? (
+                <AutoVideo key={p.images[img]} src={p.images[img] || p.images[0]} className="w-full rounded-2xl border border-white/10 bg-black shadow-[0_0_40px_rgba(79,195,247,.15)]" />
+              ) : (
+                <img src={p.images[img] || p.images[0]} alt={`${p.title} preview ${img + 1}`} className="w-full rounded-2xl border border-white/10 shadow-[0_0_40px_rgba(79,195,247,.15)]" />
+              )}
               {p.images.length > 1 && (
                 <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                   {p.images.map((s, i) => (
                     <button key={s + i} onClick={() => setImg(i)} aria-label={`Show picture ${i + 1}`} className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${i === img ? "border-orange-300" : "border-white/10 opacity-70"}`}>
-                      <img src={s} alt="" className="h-full w-full object-cover" />
+                      {isVideoUrl(s) ? (
+                        <span className="grid h-full w-full place-items-center bg-black text-lg">▶</span>
+                      ) : (
+                        <img src={s} alt="" className="h-full w-full object-cover" />
+                      )}
                     </button>
                   ))}
                 </div>

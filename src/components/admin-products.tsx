@@ -18,6 +18,47 @@ const EMPTY: Draft = {
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 
+const MAX_VIDEO_MB = 50; // Supabase free plan limit per file
+
+async function uploadMedia(f: File): Promise<string> {
+  const isVid = f.type.startsWith("video/");
+  if (isVid && f.size > MAX_VIDEO_MB * 1024 * 1024)
+    throw new Error(`Video is ${(f.size / 1048576).toFixed(0)}MB. Keep it under ${MAX_VIDEO_MB}MB (record at 720p, 10 to 60 seconds).`);
+  const body: Blob = isVid ? f : await compress(f);
+  const ext = isVid ? (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") : "jpg";
+  const path = `product-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+  const { error } = await supabase.storage.from("site-assets").upload(path, body, { contentType: isVid ? f.type || "video/mp4" : "image/jpeg" });
+  if (error) throw error;
+  return supabase.storage.from("site-assets").getPublicUrl(path).data.publicUrl;
+}
+
+/** Button that uploads photos/videos and drops them into a text box at the cursor. */
+function InsertMedia({ target, value, onText }: { target: string; value: string; onText: (v: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  async function pick(files: FileList | null) {
+    if (!files?.length) return;
+    setBusy(true);
+    try {
+      let add = "";
+      for (const f of Array.from(files)) add += `\n![](${await uploadMedia(f)})\n`;
+      const el = document.getElementById(target) as HTMLTextAreaElement | null;
+      const at = el ? el.selectionStart ?? value.length : value.length;
+      onText(value.slice(0, at) + add + value.slice(at));
+      toast.success("Added. Tap Save product to keep it.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <label className="mt-1 inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-muted">
+      {busy ? "Uploading…" : "+ Add photo or video here"}
+      <input type="file" accept="image/*,video/*" multiple disabled={busy} className="hidden" onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
+    </label>
+  );
+}
+
 async function compress(file: File): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
@@ -31,7 +72,7 @@ async function compress(file: File): Promise<Blob> {
 const HELP = `Line starts:  # big title   ## sub title   ! red box   + green box   ? gold box   ~ blue box   - tick list   > quote   ---
 Inline:  **bold**   {orange:coloured}   {glow:glowing}   {blink:blinking}   [link](https://...)
 Colours: red orange yellow green blue pink purple white
-Picture: ![caption](picture-link)`;
+Photo or video: ![caption](link)  (use the Add photo or video button, it writes this for you)`;
 
 type Order = {
   id: string; product_title: string; amount: number; pin: string; buyer_name: string;
@@ -44,6 +85,7 @@ export function AdminProducts() {
   const [d, setD] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [acct, setAcct] = useState({ bank: "", number: "", name: "" });
+  const [del, setDel] = useState({ url: "", note: "" });
 
   async function load() {
     const [a, b] = await Promise.all([
@@ -73,13 +115,7 @@ export function AdminProducts() {
     setBusy(true);
     try {
       const urls: string[] = [];
-      for (const f of Array.from(files)) {
-        const blob = await compress(f);
-        const path = `product-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
-        const { error } = await supabase.storage.from("site-assets").upload(path, blob, { contentType: "image/jpeg" });
-        if (error) throw error;
-        urls.push(supabase.storage.from("site-assets").getPublicUrl(path).data.publicUrl);
-      }
+      for (const f of Array.from(files)) urls.push(await uploadMedia(f));
       setD({ ...d, images: [...d.images, ...urls] });
       toast.success(`${urls.length} picture${urls.length > 1 ? "s" : ""} added. Tap Save product.`);
     } catch (e) {
@@ -95,7 +131,11 @@ export function AdminProducts() {
     const row = { ...d, slug: slugify(d.slug || d.title) };
     delete (row as any).id;
     setBusy(true);
-    const res = d.id ? await db.from("products").update(row).eq("id", d.id) : await db.from("products").insert(row);
+    const res = d.id ? await db.from("products").update(row).eq("id", d.id).select("id").single() : await db.from("products").insert(row).select("id").single();
+    if (!res.error) {
+      const f = await db.from("product_files").upsert({ product_id: res.data.id, delivery_url: del.url.trim(), delivery_note: del.note.trim() }, { onConflict: "product_id" });
+      if (f.error) toast.error("Product saved but delivery link failed: " + f.error.message);
+    }
     setBusy(false);
     if (res.error) return toast.error(res.error.message.includes("duplicate") ? "That web address is already used. Change the slug." : res.error.message);
     await logAudit("admin_save_product", { title: d.title });
@@ -135,7 +175,7 @@ export function AdminProducts() {
           <h2 className="font-semibold">Digital products</h2>
           <p className="text-sm text-muted-foreground">Shown at /products. {pending.length ? `${pending.length} order${pending.length > 1 ? "s" : ""} waiting.` : "No orders waiting."}</p>
         </div>
-        {!d && <Button onClick={() => setD({ ...EMPTY })}>+ New product</Button>}
+        {!d && <Button onClick={() => { setD({ ...EMPTY }); setDel({ url: "", note: "" }); }}>+ New product</Button>}
       </div>
 
       {/* bank account */}
@@ -168,11 +208,11 @@ export function AdminProducts() {
           <p className="text-xs text-muted-foreground">When the discount countdown ends the page switches back to the normal price, so the timer is honest.</p>
 
           <div>
-            <p className="mb-1 text-xs font-medium">Pictures (first one is the cover)</p>
+            <p className="mb-1 text-xs font-medium">Pictures and videos (first one is the cover)</p>
             <div className="flex flex-wrap gap-2">
               {d.images.map((u, i) => (
                 <div key={u} className="relative">
-                  <img src={u} alt="" className="h-20 w-20 rounded object-cover" />
+                  {/\.(mp4|webm|mov|m4v|ogv)(\?.*)?$/i.test(u) ? <video src={u} muted playsInline preload="metadata" className="h-20 w-20 rounded bg-black object-cover" /> : <img src={u} alt="" className="h-20 w-20 rounded object-cover" />}
                   <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/60 px-1 text-[10px] text-white">
                     {i > 0 ? <button onClick={() => { const a = [...d.images]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; setD({ ...d, images: a }); }}>◀</button> : <span />}
                     <button onClick={() => setD({ ...d, images: d.images.filter((x) => x !== u) })}>✕</button>
@@ -180,19 +220,27 @@ export function AdminProducts() {
                 </div>
               ))}
             </div>
-            <input type="file" accept="image/*" multiple disabled={busy} onChange={(e) => upload(e.target.files)} className="mt-2 text-sm" />
+            <input type="file" accept="image/*,video/*" multiple disabled={busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} className="mt-2 text-sm" />
           </div>
 
           <label className="block text-xs">What you get (one benefit per line)
             <Textarea rows={5} value={d.benefits} onChange={txt("benefits")} />
           </label>
           <label className="block text-xs">Sales page text (colours, boxes, headings)
-            <Textarea rows={12} value={d.description} onChange={txt("description")} placeholder={"# Stop losing customers\nMost sellers {red:post and pray}.\n+ This guide fixes that.\n- Step by step\n- Works on any phone"} />
+            <Textarea id="sc-desc" rows={12} value={d.description} onChange={txt("description")} placeholder={"# Stop losing customers\nMost sellers {red:post and pray}.\n+ This guide fixes that.\n- Step by step\n- Works on any phone"} />
           </label>
+          <InsertMedia target="sc-desc" value={d.description} onText={(v) => setD({ ...d, description: v })} />
           <label className="block text-xs">Message on the payment screen (same styling, optional)
-            <Textarea rows={4} value={d.payment_note} onChange={txt("payment_note")} placeholder={"! Do not send less than the amount shown\n+ Delivery on WhatsApp within minutes"} />
+            <Textarea id="sc-paynote" rows={4} value={d.payment_note} onChange={txt("payment_note")} placeholder={"! Do not send less than the amount shown\n+ Delivery on WhatsApp within minutes"} />
           </label>
+          <InsertMedia target="sc-paynote" value={d.payment_note} onText={(v) => setD({ ...d, payment_note: v })} />
           <pre className="whitespace-pre-wrap rounded bg-muted p-2 text-[11px] text-muted-foreground">{HELP}</pre>
+
+          <div className="space-y-2 rounded-md border border-emerald-500/50 bg-emerald-500/5 p-3">
+            <p className="text-xs font-semibold">Delivery (private: buyers only see this after you mark their order paid)</p>
+            <Input placeholder="Link to the product (Google Drive, Dropbox, Mega, Telegram...)" value={del.url} onChange={(e) => setDel({ ...del, url: e.target.value })} />
+            <Textarea rows={3} placeholder="Message shown with the download button (optional): how to open it, password, etc." value={del.note} onChange={(e) => setDel({ ...del, note: e.target.value })} />
+          </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={d.published} onChange={(e) => setD({ ...d, published: e.target.checked })} /> Published (visible to everyone)</label>
@@ -215,7 +263,7 @@ export function AdminProducts() {
               <p className="text-xs text-muted-foreground">{naira(p.original_price)}{p.discount_price ? ` → ${naira(p.discount_price)}` : ""} · /products/{p.slug} · {p.published ? "live" : "hidden"}</p>
             </div>
             <Button size="sm" variant="ghost" onClick={() => togglePublish(p)}>{p.published ? "Hide" : "Publish"}</Button>
-            <Button size="sm" variant="ghost" onClick={() => { setD({ ...p }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</Button>
+            <Button size="sm" variant="ghost" onClick={async () => { setD({ ...p }); setDel({ url: "", note: "" }); window.scrollTo({ top: 0, behavior: "smooth" }); const { data } = await db.from("product_files").select("*").eq("product_id", p.id).maybeSingle(); if (data) setDel({ url: data.delivery_url || "", note: data.delivery_note || "" }); }}>Edit</Button>
             <Button size="sm" variant="ghost" className="text-destructive" onClick={() => remove(p)}>Delete</Button>
           </div>
         ))}

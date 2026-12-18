@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SITE } from "@/lib/site";
 import { RichText } from "@/components/rich-text";
+import { OrderStatus } from "@/components/order-status";
 import { clock, fetchPayAccount, makePin, naira, useCountdown, type PayAccount, type Product } from "@/lib/products";
 
 const db = supabase as any;
@@ -141,17 +142,17 @@ export function PaymentOverlay({ product, amount: amountProp, offerLeft, offerAc
           </div>
 
           {done ? (
-            <div className="mt-6 rounded-2xl border-2 border-emerald-400/60 bg-emerald-500/10 p-5 text-center">
-              <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-300" />
-              <h3 className="mt-3 text-xl font-bold">Order received, thank you!</h3>
-              <p className="mt-2 text-sm text-white/80">
-                We will confirm your payment and send <b>{product.title}</b> to your WhatsApp number <b>{wa}</b>. This usually takes a few minutes to a few hours.
-              </p>
-              <p className="mt-3 text-sm">Your PIN: <b className="font-mono text-orange-300">{pin}</b></p>
-              <a href={waLink} target="_blank" rel="noopener noreferrer" className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 font-bold text-black">
+            <div className="mt-6 space-y-4">
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center">
+                <p className="font-bold">Order received, thank you!</p>
+                <p className="mt-1 text-sm text-white/80">Your PIN: <b className="font-mono text-orange-300">{pin}</b></p>
+                <p className="mt-1 text-xs text-white/60">Screenshot this. You can use your PIN and WhatsApp number to get your product later.</p>
+              </div>
+              <OrderStatus pin={pin} whatsapp={wa} waLink={waLink} />
+              <a href={waLink} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 font-bold text-black">
                 <MessageCircle className="h-5 w-5" /> Send proof on WhatsApp (faster)
               </a>
-              <button onClick={onClose} className="mt-3 text-sm text-white/70 underline">Close</button>
+              <button onClick={onClose} className="block w-full text-center text-sm text-white/70 underline">Close</button>
             </div>
           ) : expired ? (
             <div className="mt-6 rounded-2xl border-2 border-red-400/60 bg-red-500/10 p-5 text-center">
